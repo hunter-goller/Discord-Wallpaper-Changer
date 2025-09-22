@@ -1,4 +1,4 @@
-"# Discord-Wallpaper-Changer" 
+# Discord-Wallpaper-Changer
 
 This bot will change your wallpaper to whatever image is entered in a specific Discord channel
 
@@ -56,4 +56,5 @@ node bot.js
 **Hunter Goller**
 - **TikTok** - [@hunterg297](https://www.tiktok.com/@hunterg297)
 - **Github** - [@hunter-goller](https://github.com/hunter-goller)
+
 
