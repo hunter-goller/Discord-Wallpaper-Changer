@@ -1,179 +1,153 @@
-//A bot to change my wallpaper to whatever image is uploaded to the bot-commands channel
-//by Hunter G
-const Discord = require('discord.js');
-const bot = new Discord.Client();
-const TOKEN = ""; //put discord bot token here
-const wallpaper = require('wallpaper');
-let request = require(`request`);
-let fs = require(`fs`);
-const fsExtra = require('fs-extra')
+// Simple HDQWalls Bot by Zaki
+require('dotenv').config();
+const { Client, GatewayIntentBits, EmbedBuilder, ActivityType } = require('discord.js');
+const fetch = (...args) => import('node-fetch').then(({default: f}) => f(...args));
+const express = require('express');
 
-const path = require('path');
-let prefix = "!";
-var imageCounter = 0;
+const BOT_TOKEN = process.env.BOT_TOKEN;
+const CHANNEL_ID = process.env.CHANNEL_ID;
+const DISCORD_INVITE = process.env.DISCORD_INVITE || 'https://discord.gg/your-server';
 
-const dir = ".\\Assets\\";// the folder where the images go to feel free to change this
-imageName =  'dog.jpg'; //placeholder
+// HDQWalls categories
+const CATEGORIES = [
+  'games-wallpapers',
+  'anime-wallpapers', 
+  'computer-wallpapers',
+  'others-wallpapers',
+  'abstract-wallpapers',
+  'nature-wallpapers',
+  'space-wallpapers',
+  'cars-wallpapers'
+];
 
-
-
-function getRecentMSG(msg){
-	msg.channel.messages.fetch().then((messages) => {
-		const lastMessage = messages.sort((a, b) => b.createdTimestamp - a.createdTimestamp).filter((m) => m.attachments.size > 0).first();
-		var Attachment = (msg.attachments).array();
-		//console.log(lastMessage);
-    console.log("________________________________________");
-    const parts = Attachment[0].name.split('.')
-    const extension = parts[parts.length - 1]
-    //checks to make sure the attatchment is an image if so download it
-    // if its not an attatchment skip
-    if(['png', 'jpg', 'jpeg'].includes(extension)){
-      let name = Attachment[0].name;
-      let url = Attachment[0].url;  
-      console.log(name); //outputs image name	
-      console.log(url); //outputs image url	
-      download(url, name, msg);
-    } else{
-      msg.channel.send("Skipping please only send images (.png , .jpg) ");
-      console.log("Skipped: " + Attachment[0].name)
-    }
-	}).catch(console.error);
-}
-//gets the lastest image that is downloaded
-function getLatestFile(dirpath) {
-
-    // Check if dirpath exist or not right here
-  
-    let latest;
-  
-    const files = fs.readdirSync(dirpath);
-    files.forEach(filename => {
-      // Get the stat
-      const stat = fs.lstatSync(path.join(dirpath, filename));
-      // Pass if it is a directory
-      if (stat.isDirectory())
-        return;
-  
-      // latest default to first file
-      if (!latest) {
-        latest = {filename, mtime: stat.mtime};
-        return;
-      }
-      // update latest if mtime is greater than the current latest
-      if (stat.mtime > latest.mtime) {
-        latest.filename = filename;
-        latest.mtime = stat.mtime;
-      }
-    });
-  
-    return latest.filename;
-  }
-
-//function that changes wallpaper
-async function setWallpaper(image, msg){
-	imageName = image;
-	await wallpaper.set(dir + imageName);
-	await wallpaper.get();
-	console.log("Chnaged wallpaper to: " + dir + imageName);
-  msg.channel.send("Sucessfully changed wallpaper to: " + imageName);
-  imageCounter = imageCounter +1;
-  }
-  
-  async function setWallpapers(image){
-    imageName = image;
-    await wallpaper.set(dir + imageName);
-    await wallpaper.get();
-    console.log("Chnaged wallpaper to: " + dir + imageName);
-    }
-	
-	bot.login(TOKEN);
-
-bot.on('ready', () => {
-  console.info(`Logged in as ${bot.user.tag}!`);
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages]
 });
 
-bot.on('message', msg => {
-  //checks to see if the image is from the bot-commands channe
-  //if not ignore any image that isnt posted there
-  //to get this id turn on developer mode in Discord
-  //then right click the channel and paste it here
-  if(msg.channel.id === '844635875312795679'){
-    getRecentMSG(msg);
+// Get random wallpaper from HDQWalls
+async function getHDQWallpaper() {
+  const category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
+  const categoryName = category.replace('-wallpapers', '').replace('-', ' ');
+  
+  try {
+    const page = Math.floor(Math.random() * 10) + 1; // Random page 1-10
+    const url = `https://hdqwalls.com/category/${category}?page=${page}`;
+    
+    console.log(`🔍 Fetching ${categoryName} from page ${page}`);
+    
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+      },
+      timeout: 10000
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    
+    const html = await response.text();
+    
+    // Better regex to find wallpaper URLs
+    const imgRegex = /https:\/\/hdqwalls\.com\/wallpapers\/[^"'\s>]+\.(jpg|jpeg|png)/gi;
+    const matches = html.match(imgRegex);
+    
+    if (matches && matches.length > 0) {
+      // Filter unique URLs
+      const uniqueImages = [...new Set(matches)];
+      const randomImage = uniqueImages[Math.floor(Math.random() * uniqueImages.length)];
+      
+      console.log(`✅ Found ${uniqueImages.length} images, selected: ${randomImage}`);
+      return {
+        url: randomImage,
+        category: categoryName,
+        source: 'HDQWalls'
+      };
+    }
+    
+    throw new Error('No images found in HTML');
+    
+  } catch (error) {
+    console.log(`❌ HDQWalls failed for ${categoryName}: ${error.message}`);
+    
+    // Still return the correct category name with fallback image
+    return {
+      url: `https://source.unsplash.com/1920x1080?${categoryName.replace(' ', ',')}`,
+      category: categoryName,
+      source: 'Fallback (Unsplash)'
+    };
   }
-	if (!msg.content.startsWith(prefix) || msg.author.bot) return;
-  if (!msg.content.toLowerCase().startsWith(prefix)) return;
-    var input = msg.content.toLowerCase().split(" ")[0];
-    input = input.slice(prefix.length);
-    var args = msg.content.split(" ").slice(1);
-    var joinargs = args.join(" ");
-    let internet = joinargs.replace(/ /g, "+");
-    if (input == 'ping') {
-      msg.reply('pong');
-      msg.channel.send('pong');
-    }
-    if (input == 'info') {
-      //fix this the uptime doesnt work.
-      let totalSeconds = (bot.uptime / 1000);
-      let days = Math.floor(totalSeconds / 86400);
-      totalSeconds %= 86400;
-      let hours = Math.floor(totalSeconds / 3600);
-      totalSeconds %= 3600;
-      let minutes = Math.floor(totalSeconds / 60);
-      let seconds = Math.floor(totalSeconds % 60);
-      let uptime = `${days} days, ${hours} hours, ${minutes} minutes and ${seconds} seconds`;
-      msg.channel.send('Current pictures sent: ' + imageCounter);
-      msg.channel.send('Bot uptime: ' + uptime);
-    }
-    // Deletes all the images inn the Asset Folder
-      if (input == 'clear') {
-        fsExtra.emptyDirSync(dir)
-        } 
-        //a command to manually change the wallpaper to an image in the Assets folder
-        //was used for testing
-    if (input == 'change') {
-      let image = args[0];
-      msg.channel.send("Chnaged wallpaper to: " +  image);
-      setWallpaper(image, msg);
+}
 
-    }
+// Send wallpaper
+async function sendWallpaper() {
+  try {
+    const channel = await client.channels.fetch(CHANNEL_ID);
+    const wallpaper = await getHDQWallpaper();
+    
+    const embed = new EmbedBuilder()
+      .setTitle('🖼️ HDQWalls Wallpaper')
+      .setDescription(`**${wallpaper.category.toUpperCase()}** wallpaper\n*Source: ${wallpaper.source}*`)
+      .setImage(wallpaper.url)
+      .setColor(wallpaper.source === 'HDQWalls' ? 0x00AE86 : 0xFF6B35)
+      .setFooter({ text: `HDQWalls Bot by Zaki • ${wallpaper.category}` })
+      .setTimestamp();
+
+    await channel.send({ embeds: [embed] });
+    console.log(`✅ Sent ${wallpaper.category} wallpaper from ${wallpaper.source}`);
+    
+  } catch (error) {
+    console.error('❌ Error:', error.message);
+  }
+}
+
+// Bot ready
+client.once('ready', async () => {
+  console.log(`✅ ${client.user.tag} is online!`);
+  console.log(`👨‍💻 Developer: Zaki`);
+  console.log(`📺 Channel: ${CHANNEL_ID}`);
+  
+  // Set status with rotating categories
+  const updateStatus = () => {
+    const randomCat = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)]
+      .replace('-wallpapers', '').replace('-', ' ');
+    client.user.setPresence({
+      activities: [{ name: `${randomCat} wallpapers | by Zaki`, type: ActivityType.Watching }],
+      status: 'online'
+    });
+  };
+  
+  updateStatus();
+  setInterval(updateStatus, 60000); // Update status every minute
+  
+  // Send initial wallpaper
+  await sendWallpaper();
+  
+  // Send wallpaper every 30 seconds
+  setInterval(sendWallpaper, 30000);
 });
 
-//gets the latest file added to a folder
-function getLatestFile(dirpath) {
+// Keep alive server for Render
+const app = express();
+app.get('/', (req, res) => res.json({ 
+  status: 'online', 
+  bot: 'HDQWalls Bot by Zaki',
+  discord: DISCORD_INVITE 
+}));
 
-    // Check if dirpath exist or not right here
-  
-    let latest;
-  
-    const files = fs.readdirSync(dirpath);
-    files.forEach(filename => {
-      // Get the stat
-      const stat = fs.lstatSync(path.join(dirpath, filename));
-      // Pass if it is a directory
-      if (stat.isDirectory())
-        return;
-  
-      // latest default to first file
-      if (!latest) {
-        latest = {filename, mtime: stat.mtime};
-        return;
-      }
-      // update latest if mtime is greater than the current latest
-      if (stat.mtime > latest.mtime) {
-        latest.filename = filename;
-        latest.mtime = stat.mtime;
-      }
-    });
-  
-    return latest.filename;
+app.listen(process.env.PORT || 3000, () => {
+  console.log('🌐 Server running');
+});
+
+// Self-ping for Render (prevent sleeping)
+setInterval(async () => {
+  if (process.env.RENDER_EXTERNAL_URL) {
+    try {
+      await fetch(process.env.RENDER_EXTERNAL_URL);
+      console.log('🔄 Self-ping');
+    } catch (e) {}
   }
+}, 14 * 60 * 1000);
 
-//downloads and saves the image from the disdcord url to the folder
-function download(url, name, msg){
-    request.get(url).on('error', console.error).pipe(fs.createWriteStream(dir + name));
-	console.log("Downloaded image: " + name + " from: " + url);
-	msg.channel.send("Downloaded image: " +name +" with url: " + url);
-	let imageName = getLatestFile(dir);
-  msg.channel.send("Setting wallpaper to "+ imageName);
-  setTimeout(() => {setWallpaper(imageName, msg); }, 500);
-}
+client.login(BOT_TOKEN);
