@@ -5,7 +5,7 @@ This bot will change your wallpaper to whatever image is entered in a specific D
 
 ## Features / Specifications
 
-- automatically changes your wallpaper
+- automatically changes your wallpaper to the latest image posted in a Discord channel.
 
 <br>
 
@@ -17,7 +17,7 @@ These instructions will get you a copy of the project up and running on your loc
 1. Open the bot.js file and put your discord bot token on line 5 where it says (const TOKEN = ""; //put discord bot token here)
 2.  Create a new folder called Assets
 3. Run the bot by using this command (node bot.js) in the command prompt
-4. Improve this repo, and DM me on [Discord](https://discord.gg/eUXXpFF9Ww), [TikTok](https://www.tiktok.com/@hunterg297), and I'll feature you in a future video!
+4. Improve this repo, [TikTok](https://www.tiktok.com/@hunterg297), and I'll feature you in a future video!
 
 <br>
 
@@ -49,12 +49,10 @@ node bot.js
 
 - [NodeJS](https://nodejs.org/en/download/) - A programming language that lets you work more quickly and integrate your systems more effectively.
 
-
 <br>
 
 ## Author
 
 **Hunter Goller**
 - **TikTok** - [@hunterg297](https://www.tiktok.com/@hunterg297)
-- **Github** - [@HunterG6700](https://github.com/HunterG6700)
-- **Discord** - [community](https://discord.gg/eUXXpFF9Ww)
+- **Github** - [@HunterG6700](https://github.com/hunter-goller)
