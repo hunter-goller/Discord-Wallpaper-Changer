@@ -55,4 +55,5 @@ node bot.js
 
 **Hunter Goller**
 - **TikTok** - [@hunterg297](https://www.tiktok.com/@hunterg297)
-- **Github** - [@HunterG6700](https://github.com/hunter-goller)
+- **Github** - [@hunter-goller](https://github.com/hunter-goller)
+
